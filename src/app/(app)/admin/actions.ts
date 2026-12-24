@@ -52,6 +52,7 @@ export async function createMeeting(form: FormData): Promise<void> {
       slug: base,
       type: (text(form, "type") ?? "board") as "board" | "annual" | "special",
       location: text(form, "location"),
+      details: text(form, "details"),
       agenda: text(form, "agenda"),
       summary: text(form, "summary"),
       published: flag(form, "published"),
@@ -78,6 +79,7 @@ export async function updateMeeting(form: FormData): Promise<void> {
       meetingDate,
       type: (text(form, "type") ?? "board") as "board" | "annual" | "special",
       location: text(form, "location"),
+      details: text(form, "details"),
       agenda: text(form, "agenda"),
       summary: text(form, "summary"),
       published: flag(form, "published"),
@@ -132,6 +134,7 @@ export async function saveVendor(form: FormData): Promise<void> {
 
   revalidatePath("/vendors");
   revalidatePath("/admin/vendors");
+  if (idValue) revalidatePath(`/admin/vendors/${idValue}`);
   revalidatePath("/");
 }
 
@@ -143,6 +146,7 @@ export async function deleteVendor(form: FormData): Promise<void> {
   revalidatePath("/vendors");
   revalidatePath("/admin/vendors");
   revalidatePath("/");
+  redirect("/admin/vendors");
 }
 
 export async function savePaymentMethod(form: FormData): Promise<void> {
@@ -177,6 +181,7 @@ export async function savePaymentMethod(form: FormData): Promise<void> {
 
   revalidatePath("/payments");
   revalidatePath("/admin/payments");
+  if (idValue) revalidatePath(`/admin/payments/${idValue}`);
   revalidatePath("/");
 }
 
@@ -190,6 +195,7 @@ export async function deletePaymentMethod(form: FormData): Promise<void> {
   revalidatePath("/payments");
   revalidatePath("/admin/payments");
   revalidatePath("/");
+  redirect("/admin/payments");
 }
 
 export async function addResident(form: FormData): Promise<void> {

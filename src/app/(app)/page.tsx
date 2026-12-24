@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { AgendaPreview } from "@/components/agenda-preview";
 import { BuildingHero } from "@/components/building-hero";
 import { Badge, Card, LinkCard } from "@/components/ui";
-import { formatMeetingDate, formatPhone } from "@/lib/format";
+import { formatMeetingDate, formatPhone, plainPreview } from "@/lib/format";
 import {
   getEmergencyVendors,
   getPaymentMethods,
@@ -63,17 +64,28 @@ export default async function HomePage() {
                 </h3>
                 <p className="mt-1 text-sm text-faint">
                   {formatMeetingDate(latest.meetingDate)}
+                  {latest.location ? ` · ${latest.location}` : ""}
                 </p>
-                {latest.summary && (
-                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted">
-                    {latest.summary.replace(/[#*_>`-]/g, "").slice(0, 220)}
+                {latest.details && (
+                  <p className="mt-3 text-sm leading-relaxed text-muted">
+                    {latest.details}
                   </p>
+                )}
+                {latest.agenda && <AgendaPreview agenda={latest.agenda} />}
+                {latest.summary && (
+                  <div className="mt-3">
+                    <p className="eyebrow">What was decided</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                      {plainPreview(latest.summary, 180)}
+                    </p>
+                  </div>
                 )}
                 <Link
                   href={`/meetings/${latest.slug}`}
                   className="mt-4 inline-block text-sm text-brick hover:underline"
                 >
-                  Read the summary &rarr;
+                  {latest.summary ? "Read the summary" : "Open the record"}{" "}
+                  &rarr;
                 </Link>
               </Card>
             )}

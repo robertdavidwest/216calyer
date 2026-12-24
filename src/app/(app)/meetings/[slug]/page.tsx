@@ -43,6 +43,11 @@ export default async function MeetingPage({
         {meeting.location && (
           <p className="mt-2 text-sm text-faint">{meeting.location}</p>
         )}
+        {meeting.details && (
+          <p className="mt-4 max-w-2xl text-pretty leading-relaxed text-muted">
+            {meeting.details}
+          </p>
+        )}
       </header>
 
       {meeting.summary && (

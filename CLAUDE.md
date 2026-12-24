@@ -226,9 +226,11 @@ CLI for Preview.
   Clerk: move someone to a new address by adding a new row and deleting
   the old one. `clerk_user_id` and `last_seen_at` are **dead columns**:
   nothing writes or reads them, so derive nothing from them.
-- `meetings` - slug, title, meeting_date, type, location, agenda,
-  summary, published. Agenda and summary are Markdown. Transcripts are
-  deliberately out of scope.
+- `meetings` - slug, title, meeting_date, type, location, details,
+  agenda, summary, published. Agenda and summary are Markdown; `details`
+  is plain text, a line or two of context shown on every card that
+  lists the meeting, because a title alone rarely says what it was
+  about. Transcripts are deliberately out of scope.
 - `vendors` - name, category, contact, phone, email, website,
   account_number, notes, emergency flag, sort_order, active. Grouped by
   category on the public page.
@@ -246,8 +248,10 @@ CLI for Preview.
 | `/meetings/[slug]` | residents | One meeting's summary and agenda |
 | `/admin` | admins | Overview and counts |
 | `/admin/meetings` | admins | Meeting CRUD, draft/publish |
-| `/admin/vendors` | admins | Vendor CRUD |
-| `/admin/payments` | admins | Payment method CRUD |
+| `/admin/vendors` | admins | Vendor table, read-only, edit link per row |
+| `/admin/vendors/[id]` | admins | Edit or delete one vendor |
+| `/admin/payments` | admins | Payment method table, edit link per row |
+| `/admin/payments/[id]` | admins | Edit or delete one payment method |
 | `/admin/residents` | admins | Directory table, read-only, with an edit link per row |
 | `/admin/residents/[id]` | admins | Edit one person: name, unit, role, access, delete |
 | `/admin/settings` | admins | Editable page copy |
@@ -293,6 +297,10 @@ Clerk, never in this repository.
   Development but not Preview, so preview deployments sent people to
   Clerk's hosted page instead. Pinning it in code covers every
   environment and removes the env var from the critical path.
+- **Every admin list is a read-only table with an edit link per row**,
+  and the form lives at `/admin/<thing>/[id]`. Meetings, vendors,
+  payments and residents all follow it, and new admin sections should
+  too. Expanding a form in place made the list unreadable as a list.
 - **The hero photo is a file, not a database row.** It is read from
   `public/building.jpg`, falling back to `public/building-placeholder.svg`
   if absent. Replacing the building photo is a commit, not an admin
