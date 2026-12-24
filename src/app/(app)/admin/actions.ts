@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
-import { clerkClient } from "@clerk/nextjs/server";
 import { getDb } from "@/db";
 import {
   meetings,
@@ -36,18 +35,6 @@ function number(form: FormData, key: string, fallback: number): number {
   const value = text(form, key);
   const parsed = value ? Number(value) : NaN;
   return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-async function syncClerkAllowlist(email: string): Promise<void> {
-  try {
-    const client = await clerkClient();
-    await client.allowlistIdentifiers.createAllowlistIdentifier({
-      identifier: email,
-      notify: false,
-    });
-  } catch {
-    return;
-  }
 }
 
 export async function createMeeting(form: FormData): Promise<void> {
@@ -229,8 +216,6 @@ export async function addResident(form: FormData): Promise<void> {
       set: { ...values, active: true },
     });
 
-  await syncClerkAllowlist(email);
-
   revalidatePath("/admin/residents");
 }
 
@@ -264,10 +249,6 @@ export async function updateResident(form: FormData): Promise<void> {
       active: isSelf ? true : !flag(form, "revoke"),
     })
     .where(eq(residents.id, id));
-
-  if (!existing.email && email) {
-    await syncClerkAllowlist(email);
-  }
 
   revalidatePath("/admin/residents");
   revalidatePath(`/admin/residents/${id}`);

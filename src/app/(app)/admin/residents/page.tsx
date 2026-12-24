@@ -5,14 +5,24 @@ import { residents, type Resident } from "@/db/schema";
 import { Badge, Card, EmptyState } from "@/components/ui";
 import { Button, Field, Input, Select } from "@/components/form";
 import { requireAdmin } from "@/lib/auth";
+import { getSignupStates, type SignupState } from "@/lib/clerk";
 import { addResident } from "../actions";
 
 export const metadata = { title: "Manage residents" };
 
-function status(resident: Resident) {
+function access(resident: Resident) {
   if (!resident.email) return <Badge tone="neutral">Directory only</Badge>;
   if (!resident.active) return <Badge tone="neutral">Access revoked</Badge>;
-  return <Badge tone="moss">Can sign in</Badge>;
+  return <Badge tone="moss">On the list</Badge>;
+}
+
+function signup(resident: Resident, state: SignupState | undefined) {
+  if (!resident.email) return <span className="text-faint">-</span>;
+  if (state === "signed_up") return <Badge tone="moss">Signed up</Badge>;
+  if (state === "unknown") {
+    return <span className="text-faint">Clerk unreachable</span>;
+  }
+  return <span className="text-faint">Not yet</span>;
 }
 
 export default async function AdminResidents() {
@@ -21,6 +31,12 @@ export default async function AdminResidents() {
     .select()
     .from(residents)
     .orderBy(asc(residents.unit), asc(residents.name));
+
+  const signupStates = await getSignupStates(
+    all
+      .map((resident) => resident.email)
+      .filter((email): email is string => email !== null),
+  );
 
   return (
     <div className="space-y-8">
@@ -62,14 +78,19 @@ export default async function AdminResidents() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
+          <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line">
                 <th className="py-2 pr-4 font-medium text-faint">Unit</th>
                 <th className="py-2 pr-4 font-medium text-faint">Name</th>
                 <th className="py-2 pr-4 font-medium text-faint">Email</th>
                 <th className="py-2 pr-4 font-medium text-faint">Role</th>
-                <th className="py-2 pr-4 font-medium text-faint">Access</th>
+                <th className="py-2 pr-4 font-medium text-faint">
+                  On the list
+                </th>
+                <th className="py-2 pr-4 font-medium text-faint">
+                  Clerk account
+                </th>
                 <th className="py-2 font-medium text-faint">
                   <span className="sr-only">Edit</span>
                 </th>
@@ -96,7 +117,15 @@ export default async function AdminResidents() {
                     {resident.role === "admin" ? "Board admin" : "Resident"}
                   </td>
                   <td className="py-3 pr-4 whitespace-nowrap">
-                    {status(resident)}
+                    {access(resident)}
+                  </td>
+                  <td className="py-3 pr-4 whitespace-nowrap">
+                    {signup(
+                      resident,
+                      resident.email
+                        ? signupStates.get(resident.email.toLowerCase())
+                        : undefined,
+                    )}
                   </td>
                   <td className="py-3 text-right whitespace-nowrap">
                     <Link

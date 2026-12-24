@@ -1,7 +1,9 @@
 # 216 Calyer
 
-Invite-only resident site for the condominium at 216 Calyer Street,
-Brooklyn NY 11222. It is the single place residents go for how to pay
+Private resident site for the condominium at 216 Calyer Street,
+Brooklyn NY 11222. Anyone can create an account; only people the board
+has added to the `residents` table see anything. It is the single place
+residents go for how to pay
 common charges, who the building's vendors are, and what the board
 decided at each meeting.
 
@@ -37,7 +39,12 @@ contributor, and nobody can approve their own PR).
 Access is gated twice, and the second gate is the real one.
 
 1. **Clerk authenticates.** Sign-in is an emailed verification code.
-   Passwords are disabled on both instances.
+   Passwords are disabled on both instances. `getResident()` requires
+   the primary email's `verification.status` to be `verified` before it
+   will match anything. Without that check the app would trust whatever
+   address is marked primary, and the Backend API can mark an
+   unverified address primary, which would let anyone who signs up
+   claim an admin's address and inherit the role.
 2. **The `residents` table authorizes.** `getResident()` in
    `src/lib/auth.ts` looks up the signed-in user's primary email and
    requires `active = true`. Anyone who authenticates but is not an
@@ -50,9 +57,16 @@ Consequences worth knowing:
 - Removing someone means setting `residents.active = false`. It takes
   effect on their next request, even mid-session. Prefer this over
   deleting the row, so meeting and vendor history keeps its context.
-- Adding a resident through `/admin/residents` also pushes their email
-  to Clerk's own sign-up allowlist. That allowlist is a second layer
-  that stops an account being created at all. It is not the gate.
+- **Sign-up is open on purpose.** Clerk's Production access mode is
+  **Open**, so anyone can create an account. That is the intended
+  flow: the board shares the site's address with residents and they
+  sign themselves up. An account on its own grants nothing, because the
+  `residents` table decides what a signed-in person can see, and a
+  stranger lands on `/no-access`. Do not switch this to Invite-only or
+  Waitlist without being asked; it would mean nobody could sign
+  themselves up.
+- Clerk's **allowlist** is not used and cannot be: it is Pro-only on
+  production, so the earlier allowlist code was silently doing nothing.
 - Board admins are `residents.role = 'admin'`. That unlocks the admin
   area, which is labelled **Manage** in the site header.
 
@@ -114,12 +128,22 @@ the only way to confirm what a resident is really being asked for.
 
 Two things that have already caused confusion:
 
-- **The allowlist is append-only in this app.** `syncClerkAllowlist()`
-  in `src/app/(app)/admin/actions.ts` only ever creates entries.
-  Revoking or deleting a resident leaves their address on Clerk's
-  allowlist. It is inert while allowlist enforcement is off, but it is
-  not cleaned up by anything here. Removing one is a manual dashboard or
-  Backend API action.
+- **The allowlist is Pro-only on production and is not used.** The
+  Access mode page shows it with a `Pro` badge and the toggle off. Code
+  that called `allowlistIdentifiers.createAllowlistIdentifier()` ran
+  against production for weeks doing nothing, because the helper
+  swallowed every error. Account creation is not restricted at all, by
+  design: see the access model above. Do not reintroduce allowlist
+  code.
+- **Nothing in this app creates or revokes Clerk accounts.** Residents
+  sign themselves up. Revoking someone is `residents.active = false`,
+  which takes effect on their next request and leaves their Clerk
+  account alone.
+- **Do not swallow Clerk errors.** `/admin/residents` reads live
+  account state per row through `getSignupStates()` in `src/lib/clerk.ts`
+  and renders "Signed up", "Not yet" or "Clerk unreachable", so a
+  failure is visible instead of silent. A bare `catch {}` is what hid
+  the allowlist problem for the life of the project.
 - **Settings do not sync between instances.** Turning passwords off on
   Development leaves them on for Production. A setting change is not
   done until it is confirmed on both.

@@ -1,11 +1,15 @@
 # 216 Calyer
 
-Invite-only resident site for the condominium at 216 Calyer Street,
+Private resident site for the condominium at 216 Calyer Street,
 Brooklyn NY 11222. Live at **https://216calyer.com**.
 
 Residents sign in to find how to pay common charges, who the building's
 vendors are, and what the board decided at each meeting. Board admins
 edit all of it in the browser under **Manage**.
+
+Anyone can create an account, which on its own grants nothing. What a
+signed-in person can see is decided by the `residents` table, so the
+board shares the address freely and adds people to the list.
 
 For the full picture - deployment, auth model, data model, and the
 decisions that look odd without context - read [CLAUDE.md](./CLAUDE.md).

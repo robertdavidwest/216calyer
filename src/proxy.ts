@@ -13,7 +13,7 @@ export default clerkMiddleware(async (auth, req) => {
   if (!userId) {
     return redirectToSignIn({ returnBackUrl: req.url });
   }
-}, { signInUrl: "/sign-in" });
+}, { signInUrl: "/sign-in", signUpUrl: "/sign-up" });
 
 export const config = {
   matcher: [
