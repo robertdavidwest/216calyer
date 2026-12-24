@@ -1,0 +1,173 @@
+# 216 Calyer
+
+Invite-only resident site for the condominium at 216 Calyer Street,
+Brooklyn NY 11222. It is the single place residents go for how to pay
+common charges, who the building's vendors are, and what the board
+decided at each meeting.
+
+## Live deployment
+
+| Thing | Where |
+| --- | --- |
+| Production site | https://216calyer.com |
+| Vercel project | `robertdavidwests-projects/216calyer` |
+| GitHub repo | `robertdavidwest/216calyer` (public) |
+| Domain registrar and DNS | Vercel (nameservers `ns1/ns2.vercel-dns.com`) |
+| Database | Neon Postgres, via the Vercel Marketplace integration |
+| Auth | Clerk, via the Vercel Marketplace integration |
+
+Pushes and merges to `main` deploy to production automatically. Every
+pull request gets its own preview deployment.
+
+`main` is protected by the repository ruleset "Protect main": a pull
+request is required, force-pushes and branch deletion are blocked, and
+zero approvals are required (the board president is currently the only
+contributor, and nobody can approve their own PR).
+
+## Stack
+
+- Next.js 16.5.3, App Router, Turbopack
+- React 19.3, Tailwind CSS 4
+- Clerk 7 (`@clerk/nextjs`, Core 3)
+- Neon Postgres with Drizzle ORM
+- pnpm 11
+
+## Access model
+
+Access is gated twice, and the second gate is the real one.
+
+1. **Clerk authenticates.** Sign-in is an emailed verification code.
+   Passwords are disabled on both instances.
+2. **The `residents` table authorizes.** `getResident()` in
+   `src/lib/auth.ts` looks up the signed-in user's primary email and
+   requires `active = true`. Anyone who authenticates but is not an
+   active resident lands on `/no-access` and sees nothing.
+
+Consequences worth knowing:
+
+- Removing someone means setting `residents.active = false`. It takes
+  effect on their next request, even mid-session. Prefer this over
+  deleting the row, so meeting and vendor history keeps its context.
+- Adding a resident through `/admin/residents` also pushes their email
+  to Clerk's own sign-up allowlist. That allowlist is a second layer
+  that stops an account being created at all. It is not the gate.
+- Board admins are `residents.role = 'admin'`. That unlocks the admin
+  area, which is labelled **Manage** in the site header.
+
+`src/proxy.ts` (Next.js 16 renamed `middleware.ts` to `proxy.ts`) gates
+every route except `/sign-in`, `/sign-up` and `/no-access`.
+
+## Clerk: two separate instances
+
+| Instance | Keys | Vercel environments | Frontend API |
+| --- | --- | --- | --- |
+| Production | `pk_live` / `sk_live` | Production | `clerk.216calyer.com` |
+| Development | `pk_test` / `sk_test` | Preview, Development | `*.clerk.accounts.dev` |
+
+They have **separate user pools and separate settings**. Turning a
+setting off in one does not turn it off in the other. A session on a
+preview deployment is not a session on the live site.
+
+The production domain is set from the **Vercel** side: the Clerk
+integration resource, Settings tab, "Change Configuration". Clerk's own
+dashboard cannot change it for Marketplace-created apps, where the
+Backend API `change_domain` call returns 403.
+
+The production instance needs several CNAME records in the
+Vercel-managed DNS zone. Clerk's Domains page lists exactly what they
+should be and is the source of truth; they are deliberately not copied
+here, where they would drift out of date without anyone noticing.
+
+One related item is a decision rather than a value, so it is recorded
+here: Clerk's Domains page also asks for a `_dmarc` TXT record. **Do not
+add it.** The domain already has a `_dmarc` record from its Zoho mail
+setup, DMARC permits exactly one record per domain, and a second one
+invalidates both. The existing record already satisfies Clerk's
+requirement, and Clerk verifies against it.
+
+## Warning: every environment shares one database
+
+Production, Preview and Development all point at the same Neon database.
+There is no separate staging data. Verify with `vercel env pull` against
+each environment and compare `PGHOST`.
+
+- Local development reads and writes live resident, vendor and meeting
+  rows.
+- A pull request's preview deployment does the same.
+- `pnpm db:push` from a laptop alters the **production** schema.
+
+Treat any destructive or schema-changing command as a production
+operation. If this becomes a real constraint, the fix is a separate Neon
+branch wired to the Preview and Development environments.
+
+## Data model
+
+`src/db/schema.ts`:
+
+- `residents` - email (unique), name, unit, role, active, clerk_user_id.
+  The access list.
+- `meetings` - slug, title, meeting_date, type, location, agenda,
+  summary, published. Agenda and summary are Markdown. Transcripts are
+  deliberately out of scope.
+- `vendors` - name, category, contact, phone, email, website,
+  account_number, notes, emergency flag, sort_order, active. Grouped by
+  category on the public page.
+- `payment_methods` - label, provider, url, instructions, is_primary.
+- `settings` - key/value, for editable page copy.
+
+## Routes
+
+| Route | Who | Purpose |
+| --- | --- | --- |
+| `/` | residents | Hero, quick links, latest meeting, emergency contacts |
+| `/payments` | residents | How to pay common charges |
+| `/vendors` | residents | Vendor directory grouped by category |
+| `/meetings` | residents | Archive, newest first, grouped by year |
+| `/meetings/[slug]` | residents | One meeting's summary and agenda |
+| `/admin` | admins | Overview and counts |
+| `/admin/meetings` | admins | Meeting CRUD, draft/publish |
+| `/admin/vendors` | admins | Vendor CRUD |
+| `/admin/payments` | admins | Payment method CRUD |
+| `/admin/residents` | admins | The access list, roles, revocation |
+| `/admin/settings` | admins | Editable page copy |
+| `/sign-in` | public | Clerk sign-in |
+| `/no-access` | public | Authenticated but not a resident |
+
+All content is edited through `/admin` in the browser. Nothing about
+adding a meeting or a vendor requires touching this repository, which is
+deliberate: a future board president should not need git.
+
+## Local development
+
+```sh
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm build
+pnpm lint
+pnpm db:push      # pushes schema to Neon, see the warning above
+pnpm seed:admin <email> [name] [unit]
+```
+
+Every script that needs Neon runs through `dotenv -e .env.local -o`.
+The `-o` is load-bearing: a `DATABASE_URL` exported in the developer's
+shell otherwise takes precedence over `.env.local`, because neither
+Next.js nor dotenv-cli overrides variables already in `process.env`, and
+the app silently talks to the wrong database.
+
+`vercel env pull` refreshes `.env.local`. Secrets live in Vercel and in
+Clerk, never in this repository.
+
+## Decisions that will look odd without context
+
+- **`cacheComponents` is off** in `next.config.ts`. Every route is
+  auth-gated and per-resident, so there is nothing to prerender, and
+  leaving it on failed the build rather than earning anything.
+- **`proxy.ts` calls `redirectToSignIn()` rather than `auth.protect()`.**
+  `protect()` depends on Clerk resolving a sign-in URL, and on the
+  production instance it returned 404 for every protected route instead
+  of redirecting. The explicit redirect does not depend on that
+  resolution.
+- **The hero photo is a file, not a database row.** It is read from
+  `public/building.jpg`, falling back to `public/building-placeholder.svg`
+  if absent. Replacing the building photo is a commit, not an admin
+  action.
