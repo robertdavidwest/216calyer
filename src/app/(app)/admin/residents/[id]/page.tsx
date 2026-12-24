@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { residents } from "@/db/schema";
+import { CopyButton } from "@/components/copy-button";
 import { Badge, Card } from "@/components/ui";
 import { Button, Checkbox, Field, Input, Select } from "@/components/form";
 import { requireAdmin } from "@/lib/auth";
@@ -68,7 +69,10 @@ export default async function EditResident({
               label="Email"
               hint="An email cannot be changed once set, because it is what links this row to their login. To move someone to a new address, add the new one as a separate entry and delete this row."
             >
-              <Input defaultValue={resident.email} disabled />
+              <div className="flex items-center gap-2">
+                <Input defaultValue={resident.email} disabled />
+                <CopyButton value={resident.email} />
+              </div>
             </Field>
           ) : (
             <Field

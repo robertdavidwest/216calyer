@@ -1,3 +1,4 @@
+import { CopyButton } from "@/components/copy-button";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { formatPhone } from "@/lib/format";
 import { getActiveVendors, groupVendorsByCategory } from "@/lib/queries";
@@ -54,12 +55,15 @@ export default async function VendorsPage() {
                         </a>
                       )}
                       {vendor.email && (
-                        <a
-                          href={`mailto:${vendor.email}`}
-                          className="text-brick hover:underline"
-                        >
-                          {vendor.email}
-                        </a>
+                        <span className="inline-flex items-center gap-1.5">
+                          <a
+                            href={`mailto:${vendor.email}`}
+                            className="text-brick hover:underline"
+                          >
+                            {vendor.email}
+                          </a>
+                          <CopyButton value={vendor.email} />
+                        </span>
                       )}
                       {vendor.website && (
                         <a
