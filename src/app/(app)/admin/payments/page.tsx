@@ -84,7 +84,7 @@ export default async function AdminPayments() {
       {all.length === 0 ? (
         <EmptyState
           title="No payment methods yet"
-          body="Add the platform residents use to pay common charges, with the steps to set up autopay."
+          body="Add the platform residents use to pay common charges."
         />
       ) : (
         <div className="space-y-3">

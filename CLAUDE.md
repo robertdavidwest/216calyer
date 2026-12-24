@@ -41,7 +41,9 @@ Access is gated twice, and the second gate is the real one.
 2. **The `residents` table authorizes.** `getResident()` in
    `src/lib/auth.ts` looks up the signed-in user's primary email and
    requires `active = true`. Anyone who authenticates but is not an
-   active resident lands on `/no-access` and sees nothing.
+   active resident lands on `/no-access` and sees nothing. A row with no
+   email is directory-only and can never authenticate, so recording a
+   neighbour's unit never grants anyone access.
 
 Consequences worth knowing:
 
@@ -104,8 +106,14 @@ branch wired to the Preview and Development environments.
 
 `src/db/schema.ts`:
 
-- `residents` - email (unique), name, unit, role, active, clerk_user_id.
-  The access list.
+- `residents` - email (optional, unique), name, unit, role, active,
+  clerk_user_id. Doubles as the building directory and the access list. A
+  row with no email appears in the directory but can never sign in,
+  because `getResident()` matches on the signed-in user's email and a
+  null never matches. Give such a row an email later to grant access.
+  An email cannot be changed once set, since it is the join key to
+  Clerk: move someone to a new address by adding a new row and deleting
+  the old one.
 - `meetings` - slug, title, meeting_date, type, location, agenda,
   summary, published. Agenda and summary are Markdown. Transcripts are
   deliberately out of scope.

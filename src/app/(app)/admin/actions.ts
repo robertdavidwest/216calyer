@@ -208,24 +208,25 @@ export async function deletePaymentMethod(form: FormData): Promise<void> {
 export async function addResident(form: FormData): Promise<void> {
   await requireAdmin();
 
-  const email = required(form, "email").toLowerCase();
+  const email = text(form, "email")?.toLowerCase() ?? null;
+  const values = {
+    name: text(form, "name"),
+    unit: text(form, "unit"),
+    role: (text(form, "role") ?? "resident") as "admin" | "resident",
+  };
+
+  if (!email) {
+    await getDb().insert(residents).values({ ...values, email: null });
+    revalidatePath("/admin/residents");
+    return;
+  }
 
   await getDb()
     .insert(residents)
-    .values({
-      email,
-      name: text(form, "name"),
-      unit: text(form, "unit"),
-      role: (text(form, "role") ?? "resident") as "admin" | "resident",
-    })
+    .values({ ...values, email })
     .onConflictDoUpdate({
       target: residents.email,
-      set: {
-        name: text(form, "name"),
-        unit: text(form, "unit"),
-        role: (text(form, "role") ?? "resident") as "admin" | "resident",
-        active: true,
-      },
+      set: { ...values, active: true },
     });
 
   await syncClerkAllowlist(email);
@@ -240,15 +241,33 @@ export async function updateResident(form: FormData): Promise<void> {
   const isSelf = id === admin.id;
   const role = (text(form, "role") ?? "resident") as "admin" | "resident";
 
-  await getDb()
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(residents)
+    .where(eq(residents.id, id))
+    .limit(1);
+  const existing = rows[0];
+  if (!existing) return;
+
+  const email = existing.email
+    ? existing.email
+    : (text(form, "email")?.toLowerCase() ?? null);
+
+  await db
     .update(residents)
     .set({
       name: text(form, "name"),
       unit: text(form, "unit"),
+      email,
       role: isSelf ? "admin" : role,
       active: isSelf ? true : !flag(form, "revoke"),
     })
     .where(eq(residents.id, id));
+
+  if (!existing.email && email) {
+    await syncClerkAllowlist(email);
+  }
 
   revalidatePath("/admin/residents");
   revalidatePath("/");

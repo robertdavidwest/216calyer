@@ -5,8 +5,9 @@ import { getPaymentMethods, getSetting } from "@/lib/queries";
 export const metadata = { title: "Payments" };
 
 export default async function PaymentsPage() {
-  const [methods, note] = await Promise.all([
+  const [methods, lead, note] = await Promise.all([
     getPaymentMethods(),
+    getSetting("payments_lead"),
     getSetting("payments_note"),
   ]);
 
@@ -15,7 +16,7 @@ export default async function PaymentsPage() {
       <PageHeader
         eyebrow="Common charges"
         title="Paying your monthly charges"
-        lead="Charges are due on the first of each month. Set up autopay if you can - it saves the board chasing late payments."
+        lead={lead ?? undefined}
       />
 
       {methods.length === 0 ? (

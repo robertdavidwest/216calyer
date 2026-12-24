@@ -40,6 +40,22 @@ function ResidentForm({
           )}
         </div>
 
+        {resident.email ? (
+          <Field
+            label="Email"
+            hint="An email cannot be changed once set, because it is what links this row to their login. To move someone to a new address, add the new one as a separate entry and delete this row."
+          >
+            <Input defaultValue={resident.email} disabled />
+          </Field>
+        ) : (
+          <Field
+            label="Email"
+            hint="This entry is directory-only and cannot sign in. Add an address here to give them access."
+          >
+            <Input name="email" type="email" placeholder="name@example.com" />
+          </Field>
+        )}
+
         {isSelf ? (
           <p className="text-xs text-faint">
             You cannot change your own role or revoke your own access. Ask
@@ -78,20 +94,20 @@ export default async function AdminResidents() {
   return (
     <div className="space-y-8">
       <Card>
-        <p className="eyebrow">Invite a resident</p>
+        <p className="eyebrow">Add someone to the building</p>
         <form action={addResident} className="mt-4 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Email"
-              hint="Must match the address they sign in with."
-            >
-              <Input name="email" type="email" required />
-            </Field>
             <Field label="Name">
               <Input name="name" />
             </Field>
             <Field label="Unit">
               <Input name="unit" placeholder="3B" />
+            </Field>
+            <Field
+              label="Email"
+              hint="Optional. Leave blank to record someone in the directory without giving them access. Must match the address they sign in with."
+            >
+              <Input name="email" type="email" />
             </Field>
             <Field label="Role">
               <Select name="role" defaultValue="resident">
@@ -100,33 +116,45 @@ export default async function AdminResidents() {
               </Select>
             </Field>
           </div>
-          <Button type="submit">Add to the list</Button>
+          <Button type="submit">Add</Button>
         </form>
       </Card>
 
       {all.length === 0 ? (
         <EmptyState
-          title="No residents on the list"
-          body="Add the first address above. Nobody can sign in until their email is here."
+          title="Nobody in the directory yet"
+          body="Add the first person above. An entry needs an email address before they can sign in."
         />
       ) : (
         <div className="space-y-3">
           {all.map((resident) => {
             const isSelf = resident.id === me.id;
             return (
-              <Card key={resident.id} className={resident.active ? "" : "opacity-60"}>
+              <Card
+                key={resident.id}
+                className={resident.active ? "" : "opacity-60"}
+              >
                 <details>
                   <summary className="flex cursor-pointer select-none flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-medium">
                       {resident.unit ? `Unit ${resident.unit}` : "No unit"}
                     </span>
-                    <span className="text-sm">{resident.name ?? "No name"}</span>
-                    <span className="text-xs text-faint">{resident.email}</span>
+                    <span className="text-sm">
+                      {resident.name ?? "No name"}
+                    </span>
+                    <span className="text-xs text-faint">
+                      {resident.email ?? "no email on file"}
+                    </span>
                     {isSelf && <Badge tone="brick">You</Badge>}
-                    {resident.role === "admin" && (
+                    {resident.role === "admin" && resident.email && (
                       <Badge tone="moss">Board admin</Badge>
                     )}
-                    {!resident.active && <Badge tone="neutral">No access</Badge>}
+                    {!resident.email && (
+                      <Badge tone="neutral">Directory only</Badge>
+                    )}
+                    {resident.email && !resident.active && (
+                      <Badge tone="neutral">No access</Badge>
+                    )}
                   </summary>
                   <ResidentForm resident={resident} isSelf={isSelf} />
                 </details>

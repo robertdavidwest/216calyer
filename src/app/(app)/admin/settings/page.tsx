@@ -13,6 +13,12 @@ const fields = [
     rows: 3,
   },
   {
+    key: "payments_lead",
+    label: "Payments intro",
+    hint: "Shown under the payments page title. Leave blank to show nothing. Plain text.",
+    rows: 3,
+  },
+  {
     key: "payments_note",
     label: "Payments footnote",
     hint: "Shown in the 'Good to know' box on the payments page. Markdown supported.",

@@ -18,7 +18,7 @@ export const meetingType = pgEnum("meeting_type", [
 
 export const residents = pgTable("residents", {
   id: serial("id").primaryKey(),
-  email: text("email").notNull().unique(),
+  email: text("email").unique(),
   name: text("name"),
   unit: text("unit"),
   role: residentRole("role").notNull().default("resident"),
