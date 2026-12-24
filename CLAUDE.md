@@ -87,6 +87,43 @@ setup, DMARC permits exactly one record per domain, and a second one
 invalidates both. The existing record already satisfies Clerk's
 requirement, and Clerk verifies against it.
 
+## Working on Clerk
+
+Which instance you are touching depends on the key. `CLERK_SECRET_KEY`
+in `.env.local` is the **Development** instance. The production keys
+exist only in Vercel's Production environment and are deliberately not
+pulled to a laptop, so anything that must act on the live instance is a
+dashboard action unless the key is fetched for that one task.
+
+Read the instance over the Backend API rather than guessing:
+
+```sh
+curl -s -H "Authorization: Bearer $CLERK_SECRET_KEY" \
+  https://api.clerk.com/v1/instance
+```
+
+`/v1/users`, `/v1/users/count` and `/v1/allowlist_identifiers` are the
+other three worth knowing.
+
+To see what the sign-in page actually demands of a user, including
+whether a password is required and its minimum length, read the
+**Frontend** API environment endpoint for that instance, for example
+`https://clerk.216calyer.com/v1/environment` for production. Neither the
+dashboard nor the Backend API shows all of it in one place, and this is
+the only way to confirm what a resident is really being asked for.
+
+Two things that have already caused confusion:
+
+- **The allowlist is append-only in this app.** `syncClerkAllowlist()`
+  in `src/app/(app)/admin/actions.ts` only ever creates entries.
+  Revoking or deleting a resident leaves their address on Clerk's
+  allowlist. It is inert while allowlist enforcement is off, but it is
+  not cleaned up by anything here. Removing one is a manual dashboard or
+  Backend API action.
+- **Settings do not sync between instances.** Turning passwords off on
+  Development leaves them on for Production. A setting change is not
+  done until it is confirmed on both.
+
 ## Warning: every environment shares one database
 
 Production, Preview and Development all point at the same Neon database.
@@ -102,6 +139,56 @@ Treat any destructive or schema-changing command as a production
 operation. If this becomes a real constraint, the fix is a separate Neon
 branch wired to the Preview and Development environments.
 
+## Working on the database
+
+**Schema changes go through `drizzle-kit push`, not migration files.**
+There is no `drizzle/` directory, no `db:migrate`, and no migration
+history to keep in order. `pnpm db:push` diffs `src/db/schema.ts`
+against the live database and applies the difference. Do not introduce a
+migrations folder without deciding to, because the two approaches do not
+mix.
+
+Specifics that bite:
+
+- Drizzle refuses some changes without `--force`, including dropping a
+  `NOT NULL`. `pnpm db:push --force` is the form that completes.
+- `drizzle.config.ts` connects with `pg` over `DATABASE_URL_UNPOOLED`,
+  not the `@neondatabase/serverless` driver the app uses. The serverless
+  driver hangs indefinitely on "Pulling schema from database" through
+  the pooler. The running app still uses the serverless driver; this
+  applies to `drizzle-kit` only.
+- `pnpm db:push` fails with `ERR_PNPM_IGNORED_BUILDS` unless
+  `pnpm-workspace.yaml` lists the packages with postinstall scripts
+  under `allowBuilds`. That file is load-bearing, not scaffolding.
+
+**When new code depends on a schema change, push the schema first, then
+merge.** Every environment shares the one database, so the reverse order
+leaves production broken between the merge and the push.
+
+For an ad-hoc query, write a short `tsx` script that uses `pg` and run
+it with `pnpm exec dotenv -e .env.local -o -- tsx <file>`. The script
+has to sit **inside** the repository: one in a temp directory cannot
+resolve `pg`, which is a dependency here and not global.
+
+Runtime access is `getDb()` in `src/db/index.ts`, lazily initialized so
+that a missing `DATABASE_URL` does not crash `next build`. Do not wrap
+it in a `Proxy`: libraries that inspect the client object break on one,
+silently and without an error.
+
+## Deploying and environment variables
+
+Merging to `main` deploys to production. If the production alias does
+not move after a deploy, a deployment check failed and the alias is
+still on the previous build. `vercel promote <deployment-url> --yes`
+moves it once the cause is cleared.
+
+`vercel env pull .env.local` refreshes local variables. Adding one
+without prompts is `vercel env add NAME <environment> --value <value>
+--yes --force`. On CLI 53.3.1 that form loops for the Preview
+environment: it returns `git_branch_required` and prints, as the fix,
+the identical command it just rejected. Use the dashboard or a newer
+CLI for Preview.
+
 ## Data model
 
 `src/db/schema.ts`:
@@ -113,7 +200,8 @@ branch wired to the Preview and Development environments.
   null never matches. Give such a row an email later to grant access.
   An email cannot be changed once set, since it is the join key to
   Clerk: move someone to a new address by adding a new row and deleting
-  the old one.
+  the old one. `clerk_user_id` and `last_seen_at` are **dead columns**:
+  nothing writes or reads them, so derive nothing from them.
 - `meetings` - slug, title, meeting_date, type, location, agenda,
   summary, published. Agenda and summary are Markdown. Transcripts are
   deliberately out of scope.
@@ -176,6 +264,11 @@ Clerk, never in this repository.
   production instance it returned 404 for every protected route instead
   of redirecting. The explicit redirect does not depend on that
   resolution.
+- **`proxy.ts` pins `signInUrl: "/sign-in"`.** Clerk otherwise reads it
+  from `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, which was set on Production and
+  Development but not Preview, so preview deployments sent people to
+  Clerk's hosted page instead. Pinning it in code covers every
+  environment and removes the env var from the critical path.
 - **The hero photo is a file, not a database row.** It is read from
   `public/building.jpg`, falling back to `public/building-placeholder.svg`
   if absent. Replacing the building photo is a commit, not an admin
