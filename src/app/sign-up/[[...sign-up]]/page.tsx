@@ -1,6 +1,6 @@
 import { SignUp } from "@clerk/nextjs";
 
-export const metadata = { title: "Accept your invitation" };
+export const metadata = { title: "Create your account" };
 
 export default function SignUpPage() {
   return (
@@ -8,11 +8,11 @@ export default function SignUpPage() {
       <div className="text-center">
         <p className="eyebrow">216 Calyer Street</p>
         <h1 className="display mt-2 text-3xl font-semibold">
-          Set up your access
+          Create your account
         </h1>
         <p className="mt-3 max-w-sm text-sm text-muted">
-          You were invited by the board. Confirm your email address and
-          you&apos;re in. No password to remember.
+          Use the email address the board has on file for your unit. We&apos;ll
+          send you a code. No password to remember.
         </p>
       </div>
       <SignUp />

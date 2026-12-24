@@ -5,8 +5,8 @@ import { residents, type Resident } from "@/db/schema";
 import { Badge, Card, EmptyState } from "@/components/ui";
 import { Button, Field, Input, Select } from "@/components/form";
 import { requireAdmin } from "@/lib/auth";
-import { getInviteStates, type InviteState } from "@/lib/clerk";
-import { addResident, inviteResident } from "../actions";
+import { getSignupStates, type SignupState } from "@/lib/clerk";
+import { addResident } from "../actions";
 
 export const metadata = { title: "Manage residents" };
 
@@ -16,23 +16,13 @@ function access(resident: Resident) {
   return <Badge tone="moss">On the list</Badge>;
 }
 
-function invitation(resident: Resident, state: InviteState | undefined) {
+function signup(resident: Resident, state: SignupState | undefined) {
   if (!resident.email) return <span className="text-faint">-</span>;
-
-  if (state === "has_account") return <Badge tone="moss">Signed up</Badge>;
-  if (state === "invited") return <Badge tone="neutral">Invited</Badge>;
+  if (state === "signed_up") return <Badge tone="moss">Signed up</Badge>;
   if (state === "unknown") {
     return <span className="text-faint">Clerk unreachable</span>;
   }
-
-  return (
-    <form action={inviteResident}>
-      <input type="hidden" name="email" value={resident.email} />
-      <Button type="submit" variant="ghost">
-        Send invitation
-      </Button>
-    </form>
-  );
+  return <span className="text-faint">Not yet</span>;
 }
 
 export default async function AdminResidents() {
@@ -42,7 +32,7 @@ export default async function AdminResidents() {
     .from(residents)
     .orderBy(asc(residents.unit), asc(residents.name));
 
-  const inviteStates = await getInviteStates(
+  const signupStates = await getSignupStates(
     all
       .map((resident) => resident.email)
       .filter((email): email is string => email !== null),
@@ -130,10 +120,10 @@ export default async function AdminResidents() {
                     {access(resident)}
                   </td>
                   <td className="py-3 pr-4 whitespace-nowrap">
-                    {invitation(
+                    {signup(
                       resident,
                       resident.email
-                        ? inviteStates.get(resident.email.toLowerCase())
+                        ? signupStates.get(resident.email.toLowerCase())
                         : undefined,
                     )}
                   </td>

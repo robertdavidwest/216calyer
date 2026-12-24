@@ -12,7 +12,6 @@ import {
   vendors,
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
-import { sendInvitation } from "@/lib/clerk";
 import { slugify } from "@/lib/format";
 
 function text(form: FormData, key: string): string | null {
@@ -36,14 +35,6 @@ function number(form: FormData, key: string, fallback: number): number {
   const value = text(form, key);
   const parsed = value ? Number(value) : NaN;
   return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-async function invite(email: string): Promise<void> {
-  try {
-    await sendInvitation(email);
-  } catch {
-    return;
-  }
 }
 
 export async function createMeeting(form: FormData): Promise<void> {
@@ -225,8 +216,6 @@ export async function addResident(form: FormData): Promise<void> {
       set: { ...values, active: true },
     });
 
-  await invite(email);
-
   revalidatePath("/admin/residents");
 }
 
@@ -261,10 +250,6 @@ export async function updateResident(form: FormData): Promise<void> {
     })
     .where(eq(residents.id, id));
 
-  if (!existing.email && email) {
-    await invite(email);
-  }
-
   revalidatePath("/admin/residents");
   revalidatePath(`/admin/residents/${id}`);
   revalidatePath("/");
@@ -280,14 +265,6 @@ export async function deleteResident(form: FormData): Promise<void> {
 
   revalidatePath("/admin/residents");
   redirect("/admin/residents");
-}
-
-export async function inviteResident(form: FormData): Promise<void> {
-  await requireAdmin();
-
-  await sendInvitation(required(form, "email").toLowerCase());
-
-  revalidatePath("/admin/residents");
 }
 
 export async function saveSetting(form: FormData): Promise<void> {
