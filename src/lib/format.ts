@@ -8,6 +8,27 @@ export function formatMeetingDate(value: string): string {
   });
 }
 
+export function agendaItems(agenda: string): string[] {
+  return agenda
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => /^(?:[-*+]|\d+[.)])\s+/.test(line))
+    .map((line) => line.replace(/^(?:[-*+]|\d+[.)])\s+/, ""))
+    .map((line) => line.replace(/[*_`[\]]/g, "").trim())
+    .filter((line) => line.length > 0);
+}
+
+export function plainPreview(markdown: string, limit: number): string {
+  const text = markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^(?:[-*+]|\d+[.)])\s+/gm, "")
+    .replace(/[*_`>[\]]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > limit ? `${text.slice(0, limit).trimEnd()}...` : text;
+}
+
 export function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "");
   if (digits.length === 10) {

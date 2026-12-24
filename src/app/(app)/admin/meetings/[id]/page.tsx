@@ -67,6 +67,13 @@ export default async function EditMeeting({
               <Input name="location" defaultValue={meeting.location ?? ""} />
             </Field>
           </div>
+          <Field label="Agenda summary" hint="Markdown supported. Shown above the agenda items on every card.">
+            <Textarea
+              name="agendaSummary"
+              rows={2}
+              defaultValue={meeting.agendaSummary ?? ""}
+            />
+          </Field>
           <Field label="Agenda" hint="Markdown supported.">
             <Textarea name="agenda" rows={10} defaultValue={meeting.agenda ?? ""} />
           </Field>

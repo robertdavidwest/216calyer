@@ -31,9 +31,7 @@ export function BuildingHero({ welcome }: { welcome?: string | null }) {
             <span className="block text-brick">Street</span>
           </h1>
           <p className="mt-5 max-w-md text-pretty text-base leading-relaxed text-muted sm:text-lg">
-            {welcome
-              ?? "Everything the building runs on, in one place: how to pay, "
-                + "who to call, and what the board decided."}
+            {welcome ?? "A residents platform."}
           </p>
         </div>
 

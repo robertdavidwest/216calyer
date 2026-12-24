@@ -226,9 +226,14 @@ CLI for Preview.
   Clerk: move someone to a new address by adding a new row and deleting
   the old one. `clerk_user_id` and `last_seen_at` are **dead columns**:
   nothing writes or reads them, so derive nothing from them.
-- `meetings` - slug, title, meeting_date, type, location, agenda,
-  summary, published. Agenda and summary are Markdown. Transcripts are
-  deliberately out of scope.
+- `meetings` - slug, title, meeting_date, type, location, details,
+  agenda, summary, published. Agenda and summary are Markdown. The
+  `details` column is exposed as `agendaSummary` in `schema.ts`: it is
+  Markdown and renders above the parsed agenda items on every card,
+  because a title alone rarely says what a meeting was about. `summary`
+  is the separate after-the-fact record of what was decided. All three
+  are optional, and a record with only an agenda summary is a valid
+  record. Transcripts are deliberately out of scope.
 - `vendors` - name, category, contact, phone, email, website,
   account_number, notes, emergency flag, sort_order, active. Grouped by
   category on the public page.
@@ -246,8 +251,10 @@ CLI for Preview.
 | `/meetings/[slug]` | residents | One meeting's summary and agenda |
 | `/admin` | admins | Overview and counts |
 | `/admin/meetings` | admins | Meeting CRUD, draft/publish |
-| `/admin/vendors` | admins | Vendor CRUD |
-| `/admin/payments` | admins | Payment method CRUD |
+| `/admin/vendors` | admins | Vendor table, read-only, edit link per row |
+| `/admin/vendors/[id]` | admins | Edit or delete one vendor |
+| `/admin/payments` | admins | Payment method table, edit link per row |
+| `/admin/payments/[id]` | admins | Edit or delete one payment method |
 | `/admin/residents` | admins | Directory table, read-only, with an edit link per row |
 | `/admin/residents/[id]` | admins | Edit one person: name, unit, role, access, delete |
 | `/admin/settings` | admins | Editable page copy |
@@ -293,6 +300,20 @@ Clerk, never in this repository.
   Development but not Preview, so preview deployments sent people to
   Clerk's hosted page instead. Pinning it in code covers every
   environment and removes the env var from the critical path.
+- **Every admin list is a read-only table with an edit link per row**,
+  and the form lives at `/admin/<thing>/[id]`. Meetings, vendors,
+  payments and residents all follow it, and new admin sections should
+  too. Expanding a form in place made the list unreadable as a list.
+- **`meetings.details` is read through a property called
+  `agendaSummary`.** The column shipped as `details`, the field was
+  renamed in the UI before anyone had typed into it, and renaming the
+  column would have meant a destructive push against the shared
+  production database for no gain. Drizzle maps the two, so the name a
+  reader sees everywhere in `src/` is the right one.
+- **`/meetings` rows are not one big link.** The title and an explicit
+  "Open the record" link navigate instead. The agenda summary is
+  Markdown and may contain a link, and an anchor inside an anchor is
+  invalid HTML that browsers silently restructure.
 - **The hero photo is a file, not a database row.** It is read from
   `public/building.jpg`, falling back to `public/building-placeholder.svg`
   if absent. Replacing the building photo is a commit, not an admin

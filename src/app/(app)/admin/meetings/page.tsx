@@ -50,6 +50,9 @@ export default async function AdminMeetings() {
                 <Input name="location" placeholder="Lobby / Zoom" />
               </Field>
             </div>
+            <Field label="Agenda summary" hint="Markdown supported. Shown above the agenda items on every card.">
+              <Textarea name="agendaSummary" rows={2} />
+            </Field>
             <Field label="Agenda" hint="Markdown supported.">
               <Textarea name="agenda" rows={8} defaultValue={AGENDA_TEMPLATE} />
             </Field>
