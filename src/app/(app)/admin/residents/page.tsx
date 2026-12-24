@@ -2,6 +2,7 @@ import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { getDb } from "@/db";
 import { residents, type Resident } from "@/db/schema";
+import { CopyButton } from "@/components/copy-button";
 import { Badge, Card, EmptyState } from "@/components/ui";
 import { Button, Field, Input, Select } from "@/components/form";
 import { requireAdmin } from "@/lib/auth";
@@ -111,7 +112,14 @@ export default async function AdminResidents() {
                     </span>
                   </td>
                   <td className="py-3 pr-4 text-muted">
-                    {resident.email ?? <span className="text-faint">-</span>}
+                    {resident.email ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {resident.email}
+                        <CopyButton value={resident.email} />
+                      </span>
+                    ) : (
+                      <span className="text-faint">-</span>
+                    )}
                   </td>
                   <td className="py-3 pr-4 whitespace-nowrap">
                     {resident.role === "admin" ? "Board admin" : "Resident"}
