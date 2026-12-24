@@ -270,6 +270,7 @@ export async function updateResident(form: FormData): Promise<void> {
   }
 
   revalidatePath("/admin/residents");
+  revalidatePath(`/admin/residents/${id}`);
   revalidatePath("/");
 }
 
@@ -282,6 +283,7 @@ export async function deleteResident(form: FormData): Promise<void> {
   await getDb().delete(residents).where(eq(residents.id, id));
 
   revalidatePath("/admin/residents");
+  redirect("/admin/residents");
 }
 
 export async function saveSetting(form: FormData): Promise<void> {

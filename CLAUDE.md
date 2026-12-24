@@ -136,7 +136,8 @@ branch wired to the Preview and Development environments.
 | `/admin/meetings` | admins | Meeting CRUD, draft/publish |
 | `/admin/vendors` | admins | Vendor CRUD |
 | `/admin/payments` | admins | Payment method CRUD |
-| `/admin/residents` | admins | The access list, roles, revocation |
+| `/admin/residents` | admins | Directory table, read-only, with an edit link per row |
+| `/admin/residents/[id]` | admins | Edit one person: name, unit, role, access, delete |
 | `/admin/settings` | admins | Editable page copy |
 | `/sign-in` | public | Clerk sign-in |
 | `/no-access` | public | Authenticated but not a resident |
