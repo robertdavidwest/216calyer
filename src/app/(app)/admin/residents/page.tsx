@@ -1,71 +1,18 @@
+import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { getDb } from "@/db";
 import { residents, type Resident } from "@/db/schema";
 import { Badge, Card, EmptyState } from "@/components/ui";
-import { Button, Checkbox, Field, Input, Select } from "@/components/form";
+import { Button, Field, Input, Select } from "@/components/form";
 import { requireAdmin } from "@/lib/auth";
-import { addResident, deleteResident, updateResident } from "../actions";
+import { addResident } from "../actions";
 
 export const metadata = { title: "Manage residents" };
 
-function ResidentForm({
-  resident,
-  isSelf,
-}: {
-  resident: Resident;
-  isSelf: boolean;
-}) {
-  return (
-    <>
-      <form action={updateResident} className="mt-5 space-y-4">
-        <input type="hidden" name="id" value={resident.id} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Name">
-            <Input name="name" defaultValue={resident.name ?? ""} />
-          </Field>
-          <Field label="Unit">
-            <Input
-              name="unit"
-              defaultValue={resident.unit ?? ""}
-              placeholder="3B"
-            />
-          </Field>
-          {!isSelf && (
-            <Field label="Role">
-              <Select name="role" defaultValue={resident.role}>
-                <option value="resident">Resident</option>
-                <option value="admin">Board admin</option>
-              </Select>
-            </Field>
-          )}
-        </div>
-
-        {isSelf ? (
-          <p className="text-xs text-faint">
-            You cannot change your own role or revoke your own access. Ask
-            another board admin if you need that.
-          </p>
-        ) : (
-          <Checkbox
-            name="revoke"
-            label="Revoke access"
-            defaultChecked={!resident.active}
-          />
-        )}
-
-        <Button type="submit">Save</Button>
-      </form>
-
-      {!isSelf && (
-        <form action={deleteResident} className="mt-3">
-          <input type="hidden" name="id" value={resident.id} />
-          <Button type="submit" variant="danger">
-            Delete
-          </Button>
-        </form>
-      )}
-    </>
-  );
+function status(resident: Resident) {
+  if (!resident.email) return <Badge tone="neutral">Directory only</Badge>;
+  if (!resident.active) return <Badge tone="neutral">Access revoked</Badge>;
+  return <Badge tone="moss">Can sign in</Badge>;
 }
 
 export default async function AdminResidents() {
@@ -73,66 +20,96 @@ export default async function AdminResidents() {
   const all = await getDb()
     .select()
     .from(residents)
-    .orderBy(asc(residents.unit), asc(residents.email));
+    .orderBy(asc(residents.unit), asc(residents.name));
 
   return (
     <div className="space-y-8">
       <Card>
-        <p className="eyebrow">Invite a resident</p>
-        <form action={addResident} className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Email"
-              hint="Must match the address they sign in with."
-            >
-              <Input name="email" type="email" required />
-            </Field>
-            <Field label="Name">
-              <Input name="name" />
-            </Field>
-            <Field label="Unit">
-              <Input name="unit" placeholder="3B" />
-            </Field>
-            <Field label="Role">
-              <Select name="role" defaultValue="resident">
-                <option value="resident">Resident</option>
-                <option value="admin">Board admin</option>
-              </Select>
-            </Field>
-          </div>
-          <Button type="submit">Add to the list</Button>
-        </form>
+        <details>
+          <summary className="cursor-pointer select-none text-sm font-medium text-brick">
+            + Add someone to the building
+          </summary>
+          <form action={addResident} className="mt-5 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name">
+                <Input name="name" />
+              </Field>
+              <Field label="Unit">
+                <Input name="unit" placeholder="3B" />
+              </Field>
+              <Field
+                label="Email"
+                hint="Optional. Leave blank to record someone in the directory without giving them access. Must match the address they sign in with."
+              >
+                <Input name="email" type="email" />
+              </Field>
+              <Field label="Role">
+                <Select name="role" defaultValue="resident">
+                  <option value="resident">Resident</option>
+                  <option value="admin">Board admin</option>
+                </Select>
+              </Field>
+            </div>
+            <Button type="submit">Add</Button>
+          </form>
+        </details>
       </Card>
 
       {all.length === 0 ? (
         <EmptyState
-          title="No residents on the list"
-          body="Add the first address above. Nobody can sign in until their email is here."
+          title="Nobody in the directory yet"
+          body="Add the first person above. An entry needs an email address before they can sign in."
         />
       ) : (
-        <div className="space-y-3">
-          {all.map((resident) => {
-            const isSelf = resident.id === me.id;
-            return (
-              <Card key={resident.id} className={resident.active ? "" : "opacity-60"}>
-                <details>
-                  <summary className="flex cursor-pointer select-none flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="font-medium">
-                      {resident.unit ? `Unit ${resident.unit}` : "No unit"}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th className="py-2 pr-4 font-medium text-faint">Unit</th>
+                <th className="py-2 pr-4 font-medium text-faint">Name</th>
+                <th className="py-2 pr-4 font-medium text-faint">Email</th>
+                <th className="py-2 pr-4 font-medium text-faint">Role</th>
+                <th className="py-2 pr-4 font-medium text-faint">Access</th>
+                <th className="py-2 font-medium text-faint">
+                  <span className="sr-only">Edit</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {all.map((resident) => (
+                <tr key={resident.id} className="border-b border-line/60">
+                  <td className="py-3 pr-4 font-medium whitespace-nowrap">
+                    {resident.unit ?? <span className="text-faint">-</span>}
+                  </td>
+                  <td className="py-3 pr-4">
+                    <span className="inline-flex items-center gap-2">
+                      {resident.name ?? <span className="text-faint">-</span>}
+                      {resident.id === me.id && (
+                        <Badge tone="brick">You</Badge>
+                      )}
                     </span>
-                    <span className="text-sm">{resident.name ?? "No name"}</span>
-                    <span className="text-xs text-faint">{resident.email}</span>
-                    {isSelf && <Badge tone="brick">You</Badge>}
-                    {resident.role === "admin" && (
-                      <Badge tone="moss">Board admin</Badge>
-                    )}
-                    {!resident.active && <Badge tone="neutral">No access</Badge>}
-                  </summary>
-                  <ResidentForm resident={resident} isSelf={isSelf} />
-                </details>
-              </Card>
-            );
-          })}
+                  </td>
+                  <td className="py-3 pr-4 text-muted">
+                    {resident.email ?? <span className="text-faint">-</span>}
+                  </td>
+                  <td className="py-3 pr-4 whitespace-nowrap">
+                    {resident.role === "admin" ? "Board admin" : "Resident"}
+                  </td>
+                  <td className="py-3 pr-4 whitespace-nowrap">
+                    {status(resident)}
+                  </td>
+                  <td className="py-3 text-right whitespace-nowrap">
+                    <Link
+                      href={`/admin/residents/${resident.id}`}
+                      className="text-brick hover:underline"
+                    >
+                      Edit
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

@@ -13,7 +13,7 @@ export default async function VendorsPage() {
       <PageHeader
         eyebrow="Directory"
         title="Building vendors"
-        lead="Who services the building, and how to reach them. Anything that commits the building to a cost needs board approval first."
+        lead="Who services the building, and how to reach them."
       />
 
       {vendorList.length === 0 ? (

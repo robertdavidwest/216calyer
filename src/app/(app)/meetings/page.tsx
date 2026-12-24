@@ -25,7 +25,7 @@ export default async function MeetingsPage() {
       <PageHeader
         eyebrow="Archive"
         title="Board meetings"
-        lead="The agenda going in and what was decided coming out. No transcripts - just the record."
+        lead="Meeting agendas and summaries."
       />
 
       {meetingList.length === 0 ? (
