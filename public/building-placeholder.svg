@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Illustration of a brick building facade">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b9cdd6"/>
+      <stop offset="100%" stop-color="#e8ded0"/>
+    </linearGradient>
+    <linearGradient id="brickface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9c4733"/>
+      <stop offset="100%" stop-color="#7d3627"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2d3b42"/>
+      <stop offset="55%" stop-color="#4e636d"/>
+      <stop offset="100%" stop-color="#1f2a30"/>
+    </linearGradient>
+    <pattern id="courses" width="40" height="18" patternUnits="userSpaceOnUse">
+      <rect width="40" height="18" fill="none"/>
+      <path d="M0 17.5H40" stroke="#000" stroke-opacity="0.07" stroke-width="1"/>
+      <path d="M20 0V18" stroke="#000" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect x="150" y="120" width="1300" height="780" fill="url(#brickface)"/>
+  <rect x="150" y="120" width="1300" height="780" fill="url(#courses)"/>
+  <rect x="150" y="120" width="1300" height="26" fill="#6a2c20"/>
+  <rect x="150" y="146" width="1300" height="10" fill="#000" opacity="0.12"/>
+
+  <g fill="url(#glass)">
+    <rect x="250" y="230" width="150" height="190" rx="4"/>
+    <rect x="470" y="230" width="150" height="190" rx="4"/>
+    <rect x="690" y="230" width="150" height="190" rx="4"/>
+    <rect x="910" y="230" width="150" height="190" rx="4"/>
+    <rect x="1130" y="230" width="150" height="190" rx="4"/>
+    <rect x="250" y="500" width="150" height="190" rx="4"/>
+    <rect x="470" y="500" width="150" height="190" rx="4"/>
+    <rect x="910" y="500" width="150" height="190" rx="4"/>
+    <rect x="1130" y="500" width="150" height="190" rx="4"/>
+  </g>
+  <g fill="none" stroke="#d8c6b4" stroke-width="5" opacity="0.75">
+    <rect x="250" y="230" width="150" height="190" rx="4"/>
+    <rect x="470" y="230" width="150" height="190" rx="4"/>
+    <rect x="690" y="230" width="150" height="190" rx="4"/>
+    <rect x="910" y="230" width="150" height="190" rx="4"/>
+    <rect x="1130" y="230" width="150" height="190" rx="4"/>
+    <rect x="250" y="500" width="150" height="190" rx="4"/>
+    <rect x="470" y="500" width="150" height="190" rx="4"/>
+    <rect x="910" y="500" width="150" height="190" rx="4"/>
+    <rect x="1130" y="500" width="150" height="190" rx="4"/>
+  </g>
+  <g stroke="#d8c6b4" stroke-width="3" opacity="0.5">
+    <path d="M325 230V420M250 325H400M545 230V420M470 325H620M765 230V420M690 325H840M985 230V420M910 325H1060M1205 230V420M1130 325H1280"/>
+    <path d="M325 500V690M250 595H400M545 500V690M470 595H620M985 500V690M910 595H1060M1205 500V690M1130 595H1280"/>
+  </g>
+
+  <rect x="690" y="520" width="150" height="380" rx="4" fill="#2b2320"/>
+  <rect x="700" y="530" width="130" height="360" rx="2" fill="#3b2f29"/>
+  <rect x="690" y="492" width="150" height="20" fill="#6a2c20"/>
+  <circle cx="820" cy="710" r="6" fill="#d8c6b4"/>
+
+  <rect x="150" y="860" width="1300" height="40" fill="#5c2a1f"/>
+  <rect x="0" y="880" width="1600" height="20" fill="#8c837a"/>
+</svg>
