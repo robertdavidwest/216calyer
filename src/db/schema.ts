@@ -37,7 +37,7 @@ export const meetings = pgTable("meetings", {
   meetingDate: date("meeting_date").notNull(),
   type: meetingType("type").notNull().default("board"),
   location: text("location"),
-  details: text("details"),
+  agendaSummary: text("details"),
   agenda: text("agenda"),
   summary: text("summary"),
   published: boolean("published").notNull().default(false),

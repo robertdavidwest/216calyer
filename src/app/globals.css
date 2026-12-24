@@ -79,6 +79,12 @@ body {
   color: var(--ink);
   line-height: 1.7;
 }
+.prose-condo > :first-child {
+  margin-top: 0;
+}
+.prose-condo > :last-child {
+  margin-bottom: 0;
+}
 .prose-condo h2 {
   font-family: var(--font-display);
   font-size: 1.25rem;

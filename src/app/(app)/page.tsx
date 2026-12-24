@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AgendaPreview } from "@/components/agenda-preview";
+import { Markdown } from "@/components/markdown";
 import { BuildingHero } from "@/components/building-hero";
 import { Badge, Card, LinkCard } from "@/components/ui";
 import { formatMeetingDate, formatPhone, plainPreview } from "@/lib/format";
@@ -66,10 +67,10 @@ export default async function HomePage() {
                   {formatMeetingDate(latest.meetingDate)}
                   {latest.location ? ` · ${latest.location}` : ""}
                 </p>
-                {latest.details && (
-                  <p className="mt-3 text-sm leading-relaxed text-muted">
-                    {latest.details}
-                  </p>
+                {latest.agendaSummary && (
+                  <div className="mt-3 text-sm text-muted">
+                    <Markdown>{latest.agendaSummary}</Markdown>
+                  </div>
                 )}
                 {latest.agenda && <AgendaPreview agenda={latest.agenda} />}
                 {latest.summary && (

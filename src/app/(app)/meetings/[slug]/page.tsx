@@ -43,10 +43,10 @@ export default async function MeetingPage({
         {meeting.location && (
           <p className="mt-2 text-sm text-faint">{meeting.location}</p>
         )}
-        {meeting.details && (
-          <p className="mt-4 max-w-2xl text-pretty leading-relaxed text-muted">
-            {meeting.details}
-          </p>
+        {meeting.agendaSummary && (
+          <div className="mt-4 max-w-2xl text-muted">
+            <Markdown>{meeting.agendaSummary}</Markdown>
+          </div>
         )}
       </header>
 
@@ -68,11 +68,6 @@ export default async function MeetingPage({
         </section>
       )}
 
-      {!meeting.summary && !meeting.agenda && (
-        <p className="mt-10 text-sm text-muted">
-          This meeting record has no agenda or summary attached yet.
-        </p>
-      )}
     </article>
   );
 }
