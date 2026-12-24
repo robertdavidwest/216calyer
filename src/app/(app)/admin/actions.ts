@@ -233,28 +233,34 @@ export async function addResident(form: FormData): Promise<void> {
   revalidatePath("/admin/residents");
 }
 
-export async function setResidentAccess(form: FormData): Promise<void> {
+export async function updateResident(form: FormData): Promise<void> {
   const admin = await requireAdmin();
 
   const id = Number(required(form, "id"));
-  const active = flag(form, "active");
-
-  if (id === admin.id && !active) return;
-
-  await getDb().update(residents).set({ active }).where(eq(residents.id, id));
-
-  revalidatePath("/admin/residents");
-}
-
-export async function setResidentRole(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
-
-  const id = Number(required(form, "id"));
+  const isSelf = id === admin.id;
   const role = (text(form, "role") ?? "resident") as "admin" | "resident";
 
-  if (id === admin.id && role !== "admin") return;
+  await getDb()
+    .update(residents)
+    .set({
+      name: text(form, "name"),
+      unit: text(form, "unit"),
+      role: isSelf ? "admin" : role,
+      active: isSelf ? true : !flag(form, "revoke"),
+    })
+    .where(eq(residents.id, id));
 
-  await getDb().update(residents).set({ role }).where(eq(residents.id, id));
+  revalidatePath("/admin/residents");
+  revalidatePath("/");
+}
+
+export async function deleteResident(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+
+  const id = Number(required(form, "id"));
+  if (id === admin.id) return;
+
+  await getDb().delete(residents).where(eq(residents.id, id));
 
   revalidatePath("/admin/residents");
 }
