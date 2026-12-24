@@ -8,8 +8,10 @@ export async function getResident(): Promise<Resident | null> {
   const user = await currentUser();
   if (!user) return null;
 
-  const email = user.primaryEmailAddress?.emailAddress?.toLowerCase();
-  if (!email) return null;
+  const primary = user.primaryEmailAddress;
+  if (primary?.verification?.status !== "verified") return null;
+
+  const email = primary.emailAddress.toLowerCase();
 
   const rows = await getDb()
     .select()
