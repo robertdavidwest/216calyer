@@ -73,27 +73,23 @@ integration resource, Settings tab, "Change Configuration". Clerk's own
 dashboard cannot change it for Marketplace-created apps, where the
 Backend API `change_domain` call returns 403.
 
-DNS records for the production instance, all in the Vercel-managed zone:
+The production instance needs several CNAME records in the
+Vercel-managed DNS zone. Clerk's Domains page lists exactly what they
+should be and is the source of truth; they are deliberately not copied
+here, where they would drift out of date without anyone noticing.
 
-```
-clerk            CNAME  frontend-api.clerk.services
-accounts         CNAME  accounts.clerk.services
-clkmail          CNAME  mail.slw8b2rcwfv3.clerk.services
-clk._domainkey   CNAME  dkim1.slw8b2rcwfv3.clerk.services
-clk2._domainkey  CNAME  dkim2.slw8b2rcwfv3.clerk.services
-```
-
-Clerk also asks for a `_dmarc` TXT record. **Do not add it.** The domain
-already has a `_dmarc` record from its Zoho mail setup, DMARC permits
-exactly one record per domain, and a second one invalidates both. The
-existing record already satisfies Clerk's requirement and Clerk verifies
-against it.
+One related item is a decision rather than a value, so it is recorded
+here: Clerk's Domains page also asks for a `_dmarc` TXT record. **Do not
+add it.** The domain already has a `_dmarc` record from its Zoho mail
+setup, DMARC permits exactly one record per domain, and a second one
+invalidates both. The existing record already satisfies Clerk's
+requirement, and Clerk verifies against it.
 
 ## Warning: every environment shares one database
 
-Production, Preview and Development all point at the same Neon database
-(`neondb` on `ep-proud-feather-bmltitqe`). There is no separate staging
-data.
+Production, Preview and Development all point at the same Neon database.
+There is no separate staging data. Verify with `vercel env pull` against
+each environment and compare `PGHOST`.
 
 - Local development reads and writes live resident, vendor and meeting
   rows.
